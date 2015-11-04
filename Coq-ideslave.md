@@ -37,3 +37,43 @@ Response (which I've prettified, the original just comes on one line)
   </list>
 </value>`
 
+## Coq version string
+
+`<call val="about"/>`
+
+Response
+`<value val="good">
+   <coq_info>
+     <string>8.4pl4</string>
+     <string>20130425~2</string>
+     <string>July 2014</string>
+     <string>Jul 27 2014 23:12:44</string>
+   </coq_info>
+</value>`
+
+## Status of current proof
+`<call val="status"><bool val="false"/></call>`
+
+Response
+`<value val="good">
+  <status>
+    <list><string>Top</string></list>
+    <option val="none"/>
+    <list/>
+    <int>1</int>
+    <int>-1</int>
+  </status>
+</value>`
+
+### Hints
+`<call val="hints"/>`
+
+Response
+`<value val="good"><option val="none"/></value>`
+
+### Evars
+`<call val="evars"/>`
+
+Response
+`<value val="good"><option val="none"/></value>`
+
