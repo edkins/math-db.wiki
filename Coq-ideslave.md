@@ -11,6 +11,12 @@ compiled on Jul 27 2014 23:12:44 with OCaml 4.01.0
 
 This allows you to write a process which communicates with coq. It's a slightly more structured way of doing this than simply piping to coqide and trying to parse what comes back. The disadvantages are that we need to figure out this otherwise undocumented interface, and that it might change between coq versions.
 
+## How to snoop on the real coqide
+
+`strace -e trace=write -e write=9 coqide`
+
+The 9 in the above command may not be robust between versions; it's the filehandle used by coqide to talk to its socket.
+
 ## What to do with Coq in ideslave mode
 
 You send a sequence of xml structures. Each time coq gets one, it will return with a response structure. If you're doing this by hand then you'll get this response a lot:
@@ -50,6 +56,15 @@ Response
      <string>Jul 27 2014 23:12:44</string>
    </coq_info>
 </value>`
+
+## Interpreting commands, e.g. Check to check the type of an expression
+`<call val="interp" id="0" raw="">Check 4.</call>`
+
+Response
+`<value val="good"><string>4
+     : nat
+</string></value>`
+
 
 ## Status of current proof
 `<call val="status"><bool val="false"/></call>`
