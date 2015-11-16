@@ -26,10 +26,47 @@ Sometimes a test needs to be written for a case where no correct behaviour is kn
 
 In these cases the model is expected to return `Nothing`. The test's list of features will include something that the model is not expected to support, and the test's postcondition will be false (i.e. if the model returns anything besides `Nothing`, the test fails).
 
+## Implementing behaviour you're not supposed to
+
+This is a more subtle class of problem than simply implementing behaviour incorrectly, but it's still important. When we are validating software against the x86 model, we are interested in which features the software is using. If our x86 model were to implement functionality that it hasn't declared, then software will appear to be using fewer features than it really is.
+
+This can make writing tests difficult, because the test needs to be precise about which features it is and isn't testing.
+
 ## Model status
 
 The model under test can be in one of these states:
 
-* Known to be bad (at least according to one of the tests)
+* Fails one of the tests
 * Implements behaviour it's not supposed to
 * Doesn't implement behaviour that it's supposed to
+* Everything's fine
+
+## Feature status
+
+Each feature may be in one of these states:
+
+* Unimplemented
+* Partially implemented
+* Implemented
+* Broken
+* Untested
+
+The idea is to get a model into the state where every feature is either unimplemented or implemented. Partially implemented and broken features cause problems.
+
+## Development workflow
+
+Start off with the model `const Nothing` and an empty test suite. All features will then be in the Untested state.
+
+Choose a feature and write some tests for it, moving that feature from the Untested state to the Unimplemented state.
+
+Then implement the feature. As you are implementing it, the feature will enter the Partially Implemented or Broken states. When it hits Broken, just look at which test failed and either fix the code or fix the test.
+
+When the feature reaches the Implemented state, you can either write more tests or if it seems fully tested, move onto the next feature.
+
+## Making sure a feature is actually tested
+
+If you have a small system whose input is a pattern of bits, you can test whether each bit has an effect by constructing a test which depends on that bit, and check that the output is different in each case.
+
+## Testing against a real system
+
+In the case of an x86 CPU, we have a real one available that we can test against. We should obviously take advantage of this.
