@@ -70,3 +70,5 @@ If you have a small system whose input is a pattern of bits, you can test whethe
 ## Testing against a real system
 
 In the case of an x86 CPU, we have a real one available that we can test against. We should obviously take advantage of this.
+
+We want to start with unit testing. In order to compare our units against a real system, we need a way of exposing that functionality through all the different layers. This will vary depending which part of the system we are testing.
