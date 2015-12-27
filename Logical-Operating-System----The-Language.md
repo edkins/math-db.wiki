@@ -125,21 +125,28 @@ These are defined as computations, rather than being built-in.
 
 These determine the behaviour of the above expressions, and also serve as the building blocks of proofs.
 
-* `["given", ["natural", n], ["integer", n]]`
-* `["given", ["natural", n], ["natural", ["inc", n]]]`
-* `["given", ["integer", n], ["integer", ["inc", n]]]`
-* `["given", ["integer", n], ["integer", ["dec", n]]]`
-* `["given", ["integer", n], ["=", ["inc", ["dec", n]], n]]
-* `["given", ["integer", n], ["=", ["dec", ["inc", n]], n]]
+* `["->", ["natural", n], ["integer", n]]`
+* `["->", ["natural", n], ["natural", ["inc", n]]]`
+* `["->", ["integer", n], ["integer", ["inc", n]]]`
+* `["->", ["integer", n], ["integer", ["dec", n]]]`
+* `["->", ["integer", n], ["=", ["inc", ["dec", n]], n]]
+* `["->", ["integer", n], ["=", ["dec", ["inc", n]], n]]
 
 The axiom of induction is somewhat complex, and looks a bit like this:
 
-    ["given",
+    ["->",
       ["&",
         subst e N ["val",0],
         ["all", N,
-          ["given", ["natural", n]["given", e, subst e N ["inc",N]]]], ["all", N, ["given",e]]`
-
+          ["->",
+            ["natural", ["var",N]],
+            ["->", e, subst e N ["inc",N]]
+          ]]],
+      ["all", N,
+        ["->",
+          ["natural", ["var", N]],
+          e
+        ]]]
 
 # Proofs
 
