@@ -4,7 +4,7 @@ Programs and data values are encoded using a subset of JSON. The only part of JS
 
 The following features of JSON *are* included. That means that they may be included in a valid data value.
 
-* objects
+* objects (but mapping to null is equivalent to being absent from the map)
 * arrays
 * numbers (positive and negative integers only, no decimal point or scientific notation)
 * strings (including escape characters)
@@ -14,23 +14,11 @@ Some data values also correspond to valid programs but others do not. That's wha
 
 The JSON specification is here: http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf
 
-# Bottom value
-
-In addition to data values, an expression may sometimes evaluate to _bottom_. This represents the result of a non-terminating computation or various other kinds of error.
-
-In _terminating_ variants of the language, bottom simply does not exist as a value.
-
-Variants of the language which do include bottom are _eager_, meaning that bottom cannot be included as a member of an object or array. Any attempt to do so will cause the whole thing to equal bottom.
-
-Note that bottom must not be confused with null, although many operations which can return bottom on error have a variant which returns null on error.
-
-Most operations are _strict_, meaning that if any of their subexpressions evaluate to bottom, the result is bottom. A notable exception is `if`, which allows control flow to be defined. Also `given`.
-
 # Data values
 
 A data value may be:
 
-* An _object_ (a finite map from strings to data values). The order they're written in the original JSON is entirely insignificant. I haven't decided whether mapping to _null_ is equivalent to being absent from the map.
+* An _object_ (a finite map from strings to data values). The order they're written in the original JSON is entirely insignificant. Mapping to `null` is equivalent to being absent from the map.
 * An _array_ (a finite list of data values)
 * An _integer_ (can be arbitrarily large, and can be negative)
 * A _string_ (string manipulation functions don't exist. A string is essentially an opaque identifier or token).
@@ -39,17 +27,13 @@ A data value may be:
 
 This definition is inductive. In particular this means that data values are _finite_. You can't have a list that contains itself, for example.
 
-A data value may not be bottom. Expressions, on the other hand, may evaluate to bottom. This is the only non-data-value that can arise as the result of evaluating an expression.
-
 There is no upper limit on the size of a data value, however. In particular this means that functions can operate on data values that are too big to store explicitly in a computer's memory.
 
 # Code as values
 
 There is no additional datatype for functions or code. If we want to pass around functions, we do so by passing around their source code.
 
-Code may be something evaluable, such as `["+",["val",2],["val",2]]`.
-
-It may instead by a lambda expression such as `["lambda","x",["+",["var","x"],["val",2]]]`
+Code may be a lambda expression such as `["lambda","x",["+",["var","x"],["val",2]]]`
 
 # Facts
 
@@ -75,14 +59,18 @@ Possible expressions are:
 * `["var", x]` -- represents whatever value is stored in the environment at `x`. `x` must be a string.
 * `["inc", x]`
 * `["dec", x]`
-* `["=", x, y]` -- tests x and y for equality. Always returns true or false, even if one side is bottom. This makes in uncomputable. For a computable version, consider `["compute","==",[x,y]]`
-* `["given", p, q]` -- logical implication but returns true if p is false and q is bottom. Equivalent to `["if", p, q, true]` except that if p is true, q must be a boolean.
-* `["if", p, x, y]` -- returns x if p is true, y if p is false, bottom otherwise. Note that the branch which isn't taken is allowed to be bottom.
+* `["=", x, y]` -- tests x and y for equality. Always returns true or false.
+* `["not", p]` -- returns false if p is true, otherwise return true.
+* `["&", p, q]` -- returns true if both p and q are true, false otherwise.
+* `["|", p, q]` -- returns true if either p and q are true, false otherwise.
+* `["->", p, q]` -- returns true if p is not true or q is true, false otherwise.
+* `["if", p, x, y]` -- returns x if p is true, y otherwise.
 * `["let", x, v, e]` -- x is a string, v and e are expressions. First evaluates v. Then sets x to v in the environment (hiding it if it's already there), and evaluates e.
 * `["repeat", x, v, n, e]` -- x is a string, x0 is an expression, n is an expression that evaluates to an integer. Repeatedly evaluate e, n times, with x mapped to the result of the last evaluation (or v initially).
-* `["all", x, e]` -- x is a string, e is an expression. Evaluates e with _every possible value of x_. Returns true if they're all true, false if one of them is false, and bottom if one of them is non-boolean. If x is already in the environment then it gets hidden by the local x. Note that this operation is always well-defined but not necessarily computable. It therefore can't be used in the computable subset of the language.
-* `["exist", x, e]`
-* `["the", x, e]` -- returns the unique value of x which causes e to be true. Returns bottom if it's not unique, or if e is always false.
+* `["all", x, e]` -- x is a string, e is an expression. Evaluates e with _every possible value of x_. Returns true if they're all true, false otherwise. If x is already in the environment then it gets hidden by the local x. Note that this operation is always well-defined but not necessarily computable.
+* `["exist", x, e]` -- evaluates e with every possible value of x, and returns true if any of them return true.
+* `["the", x, e]` -- returns the unique value of x which causes e to be true. Returns null if it's not unique, or if e is always nontrue.
+* `["bigness", x]` -- returns the structural size of x. This is: 0 for null, true, false, strings, [], {}. abs(x) for integer x. max(bigness(head x), bigness(tail x))+1 for nonempty array x. And max(bigness(x.m) | m in x)+1 for nonempty object x.
 
 ## Type-checking expressions
 
@@ -91,36 +79,34 @@ These return true or false depending whether the expression has the desired type
 * `["object", o]`
 * `["array", a]`
 * `["integer", n]`
-* `["natural", n]` an integer that is nonnegative
+* `["natural", n]` -- an integer that is nonnegative
 * `["string", s]`
 * `["boolean", p]`
 
 ## Expressions dealing with arrays
 
-Generally things return bottom if something isn't of the expected type.
+These return `null` if xs isn't an array.
 
 * `["cons", x, xs]`
 * `["empty", xs]`
-* `["head", xs]`
-* `["tail", xs]`
+* `["head", xs]` -- returns null if xs is empty
+* `["tail", xs]` -- returns null if xs is empty
 
 ## Expressions dealing with objects
 
-* `["key", obj]` -- returns an arbitrary key from obj. The rule for which one gets returned is unspecified, but it's probably going to be the first alphabetically.
-* `["has", obj, member]` -- returns a boolean
-* `["get", obj, member]` -- member is a string. Returns bottom if `member` isn't actually a member.
+Note this set of operations is somewhat restricted.
+
+* `["get", obj, member]` -- member is a string. Returns `null` if `member` isn't actually a member.
 * `["set", obj, member, value]`
-* `["delete", obj, member]` -- does nothing if `member` isn't a member?
 
 ## Expressions dealing with functions
 
-* `["compute", code, vs]` -- `code` is an expression which evaluates to `["lambda",xs,e]`. The value of `e` is then computed against an environment `{x0:v0, x1:v1, ...}`. Returns bottom if e is a malformed expression, represents a nonterminating computation or attempts to perform anything uncomputable (such as `"all"`).
+* `["compute", code, vs]` -- `code` is an expression which evaluates to `["lambda",xs,e]`. The value of `e` is then computed against an environment `{x0:v0, x1:v1, ...}`. Returns `null` if e is a malformed expression or attempts to perform anything uncomputable (such as `"all"`). Also returns `null` if e attempts to make further calls to `compute` (as this could result in a nonterminating computation).
 
 ## Standard library functions
 
 These are defined as computations, rather than being built-in.
 
-* `["compute", "==", [x, y]]` -- returns true if x and y are the same, false if they're different (or different types), and bottom if either is bottom.
 * `["compute", "+", [m, n]]`
 * `["compute", "-", [m, n]]`
 * `["compute", "*", [m, n]]`
@@ -128,10 +114,6 @@ These are defined as computations, rather than being built-in.
 * `["compute", "<=", [m, n]]`,
 * `["compute", ">", [m, n]]`,
 * `["compute", ">=", [m, n]]`
-* `["compute", "not", [p]]`
-* `["compute", "&", [p, q]]` -- returns `true` if expressions p and q both evaluate to true. Returns `bottom` if one or other evaluates to a non-boolean. Returns `false` otherwise.
-* `["compute", "|", [p, q]]` -- similarly for logical or
-* `["compute", "->", [p, q]]` -- logical implication. Note that if p is false and q is bottom (or not a boolean) then the result is bottom, so this behaves a bit differently from `if`.
 * `["compute", "@", [xs, i]]` -- returns bottom if i is negative or beyond the end of xs.
 * `["compute", "box", [x]]` -- returns a singleton list containing x
 * `["compute", "++", [xs, ys]]`
