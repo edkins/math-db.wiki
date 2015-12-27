@@ -18,14 +18,10 @@ The JSON specification is here: http://www.ecma-international.org/publications/f
 
 A data value may be:
 
-* An _object_ (a finite map from strings to data values)
-** The order they're written in the original JSON is entirely insignificant.
-** I haven't decided whether mapping to _null_ is equivalent to being absent from the map.
+* An _object_ (a finite map from strings to data values). The order they're written in the original JSON is entirely insignificant. I haven't decided whether mapping to _null_ is equivalent to being absent from the map.
 * An array (a finite list of data values)
 * An integer (can be arbitrarily large, and can be negative)
-* A string
-** I'm being deliberately vague at this point as to exactly which characters can be included in a string
-** I'm not convinced that any string manipulation functions should actually exist. That is, strings may just define a namespace of completely opaque tokens. If you want something which is like a string but can be manipulated, you can always define it as a list.
+* A string (string manipulation functions don't exist. A string is essentially an opaque identifier or token).
 * true or false
 * null
 
@@ -48,22 +44,11 @@ Possible expressions are:
 * `["+", m, n]` -- represents `m + n`, where m and n are expressions. If either m or n does not evaluate to an integer then `m + n` evaluates to null.
 * `["-", m, n]`
 * `["*", m, n]`
-* `["=", x, y]` -- tests x and y for equality, where x and y are expressions. This always returns true or false, never null. The rules for equality are:
-** Values of different types are not equal. (So `false` is not equal to `0`, `null` is not equal to `{}`, etc).
-** Objects are equal iff every key maps to equal values. (Though see my note earlier about mapping to null).
-** Arrays are equal iff the length is equal and every element of one array is equal to the corresponding element of the other array.
-** For everything else it should be obvious.
+* `["=", x, y]` -- tests x and y for equality, where x and y are expressions. This always returns true or false, never null. Objects of different types are never equal.
 * `["<", m, n]` -- tests m and n for less-than. Returns null if one or other isn't an integer.
 * `["<=", m, n]`, `[">", m, n]`, `[">=", m, n]` -- similarly
-* `["&", p, q]` -- returns `true` if expressions p and q both evaluate to true. Returns `null` if one or other evaluates to a non-boolean. Returns `false` otherwise.
-** I haven't completely decided whether `["&", false, 42]` should be `false` or `null`.
+* `["&", p, q]` -- returns `true` if expressions p and q both evaluate to true. Returns `null` if one or other evaluates to a non-boolean. Returns `false` otherwise. I haven't completely decided whether `["&", false, 42]` should be `false` or `null`.
 * `["|", p, q]`, `["->", p, q]` -- similarly for logical or and implication.
-* `["all", x, e]` -- x is a string, e is an expression. Evaluates e with _every possible value of x_.
-** If they all return `true` then return `true`
-** If they all return booleans but at least one is `false` then return `false`
-** If at least one returns a non-boolean then return `null`
-** See my earlier note about anding false with a non-boolean
-** I'm not sure what happens if x is already in the environment. I think that it just gets hidden.
-** Note that this operation is always well-defined but not necessarily computable. It therefore can't be used in the computable subset of the language.
+* `["all", x, e]` -- x is a string, e is an expression. Evaluates e with _every possible value of x_. Returns true if they're all true, false if one of them is false, and null if one of them is non-boolean. If x is already in the environment then it gets hidden by the local x. Note that this operation is always well-defined but not necessarily computable. It therefore can't be used in the computable subset of the language.
 * `["exist", x, e]`
 * `["the", x, e]` -- returns the unique value of x which causes e to be true. Returns null if it's not unique, or if e is always false.
